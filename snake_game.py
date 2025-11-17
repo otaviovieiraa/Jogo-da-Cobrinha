@@ -2,18 +2,37 @@ import sys
 import random
 import pygame
 
-# Configurações
+# ======================
+#  Funções para Recorde
+# ======================
+
+def load_best_score():
+    try:
+        with open("record.txt", "r") as f:
+            return int(f.read().strip())
+    except:
+        return 0
+
+def save_best_score(score):
+    with open("record.txt", "w") as f:
+        f.write(str(score))
+
+
+# ======================
+# Configurações do Jogo
+# ======================
 
 CELL_SIZE = 25
-GRID_WIDTH = 24   
-GRID_HEIGHT = 24  
-MARGIN = 60       
+GRID_WIDTH = 24
+GRID_HEIGHT = 24
+MARGIN = 60
+
 WINDOW_WIDTH = CELL_SIZE * GRID_WIDTH
 WINDOW_HEIGHT = CELL_SIZE * GRID_HEIGHT + MARGIN
-FPS_BASE = 10     
-SPEED_STEP_EVERY = 5  
-SPEED_STEP = 1    
 
+FPS_BASE = 10
+SPEED_STEP_EVERY = 5
+SPEED_STEP = 1
 
 # Cores
 WHITE = (255, 255, 255)
@@ -25,12 +44,16 @@ RED = (220, 40, 40)
 ORANGE = (255, 165, 0)
 BLUE = (70, 120, 255)
 
-# Direção
-
+# Direções
 UP = (0, -1)
 DOWN = (0, 1)
 LEFT = (-1, 0)
 RIGHT = (1, 0)
+
+
+# ======================
+# Classe Snake
+# ======================
 
 class Snake:
     def __init__(self):
@@ -44,7 +67,6 @@ class Snake:
         self.alive = True
 
     def set_direction(self, new_dir):
-       
         if (new_dir[0] == -self.direction[0] and new_dir[1] == -self.direction[1]):
             return
         self.direction = new_dir
@@ -52,15 +74,17 @@ class Snake:
     def update(self):
         if not self.alive:
             return
+
         head_x, head_y = self.body[0]
         dx, dy = self.direction
         new_head = (head_x + dx, head_y + dy)
 
-      
+        # Colisão com parede
         if not (0 <= new_head[0] < GRID_WIDTH and 0 <= new_head[1] < GRID_HEIGHT):
             self.alive = False
             return
 
+        # Colisão com o corpo
         if new_head in self.body:
             self.alive = False
             return
@@ -72,16 +96,26 @@ class Snake:
         else:
             self.body.pop()
 
+
+# ======================
+# Classe Food
+# ======================
+
 class Food:
     def __init__(self, snake_body):
-        self.position = self._random_position(snake_body)
+        self.position = self.random_position(snake_body)
 
-    def _random_position(self, snake_body):
+    def random_position(self, snake_body):
         empty = [(x, y) for x in range(GRID_WIDTH) for y in range(GRID_HEIGHT) if (x, y) not in snake_body]
         return random.choice(empty) if empty else None
 
     def respawn(self, snake_body):
-        self.position = self._random_position(snake_body)
+        self.position = self.random_position(snake_body)
+
+
+# ======================
+# Funções de Desenho
+# ======================
 
 def draw_grid(surface):
     for x in range(GRID_WIDTH + 1):
@@ -116,6 +150,11 @@ def draw_header(surface, font, score, best, paused):
         rect = ptxt.get_rect(center=(WINDOW_WIDTH - 90, GRID_HEIGHT * CELL_SIZE + MARGIN // 2 + 4))
         surface.blit(ptxt, rect)
 
+
+# ======================
+# Função Principal
+# ======================
+
 def main():
     pygame.init()
     pygame.display.set_caption("Snake - Pygame")
@@ -129,7 +168,9 @@ def main():
     snake = Snake()
     food = Food(snake.body)
     score = 0
-    best = 0
+
+    best = load_best_score()  # <<< CARREGA RECORDES
+
     paused = False
 
     def restart():
@@ -144,6 +185,7 @@ def main():
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
+
             elif event.type == pygame.KEYDOWN:
                 if event.key in (pygame.K_ESCAPE, pygame.K_q):
                     running = False
@@ -178,8 +220,13 @@ def main():
         screen.blit(play_surface, (0, 0))
         draw_header(screen, ui_font, score, best, paused)
 
+        # =====================
+        # Tela de Game Over
+        # =====================
         if not snake.alive:
             best = max(best, score)
+            save_best_score(best)  # <<< SALVA O RECORDISTA
+
             overlay = pygame.Surface((WINDOW_WIDTH, GRID_HEIGHT * CELL_SIZE), pygame.SRCALPHA)
             overlay.fill((0, 0, 0, 160))
             screen.blit(overlay, (0, 0))
@@ -203,6 +250,7 @@ def main():
     pygame.quit()
     sys.exit()
 
+
 if __name__ == "__main__":
     try:
         main()
@@ -211,3 +259,20 @@ if __name__ == "__main__":
         pygame.quit()
         sys.exit(1)
 
+
+
+# Esse código é uma implementação do jogo Snake usando a biblioteca Pygame.
+
+#Primeiro eu defino as configurações básicas, como o tamanho da grade, as cores e as direções do movimento.
+
+#Depois criei duas classes principais: a classe Snake, que controla o corpo da cobra, a direção dela, o movimento e as colisões; e a classe Food, que gera a comida sempre em um espaço vazio do mapa.
+
+#O jogo funciona dentro de um loop principal, onde eu verifico as teclas pressionadas, atualizo a posição da cobra, aumento a pontuação quando ela come a comida e também trato quando o jogo acaba.
+
+#Nessa parte também desenho tudo na tela: a grade, a cobra, a comida e o cabeçalho que mostra a pontuação.
+
+#Além disso, o jogo tem funções de pausa, reiniciar e o aumento automático de velocidade conforme o score.
+
+#No final, quando a cobra morre, aparece a tela de ‘Game Over’ com a opção de reiniciar.
+
+#No geral, o código organiza o jogo em classes e funções para manter tudo estruturado e fácil de entender.
